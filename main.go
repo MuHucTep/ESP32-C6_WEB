@@ -3,6 +3,7 @@ package main
 
 import (
 	_ "embed"
+	"machine"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -29,6 +30,9 @@ var clicks atomic.Uint32
 func main() {
 	time.Sleep(2 * time.Second) // чтобы монитор порта успел подключиться
 	start := time.Now()
+
+	led := machine.LED
+	led.Configure(machine.PinConfig{Mode: machine.PinOutput})
 
 	esp := &link.Esplink{}
 	netdev.UseNetdev(esp)
@@ -74,5 +78,14 @@ func check(step string, err error) {
 	for {
 		println("Ошибка", step+":", err.Error())
 		time.Sleep(3 * time.Second)
+	}
+}
+
+func blinkLed(led machine.Pin) {
+	for {
+		led.Low()
+		time.Sleep(time.Millisecond * 500)
+		led.High()
+		time.Sleep(time.Millisecond * 500)
 	}
 }
