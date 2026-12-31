@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"machine"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -30,6 +31,8 @@ var clicks atomic.Uint32
 func main() {
 	time.Sleep(2 * time.Second) // чтобы монитор порта успел подключиться
 	start := time.Now()
+
+	var wg sync.WaitGroup
 
 	led := machine.LED
 	led.Configure(machine.PinConfig{Mode: machine.PinOutput})
@@ -61,7 +64,12 @@ func main() {
 	check("addr", err)
 	println("Открой в браузере: http://" + addr.String())
 
+	wg.Add(1)
+	go blinkLed(led, &wg)
+
 	check("serve", esp.ListenAndServe(&router, port))
+
+	wg.Wait()
 }
 
 func respondJSON(ex *httphi.Exchange, start time.Time, n uint32) {
@@ -81,7 +89,9 @@ func check(step string, err error) {
 	}
 }
 
-func blinkLed(led machine.Pin) {
+func blinkLed(led machine.Pin, wg *sync.WaitGroup) {
+	defer wg.Done()
+
 	for {
 		led.Low()
 		time.Sleep(time.Millisecond * 500)
