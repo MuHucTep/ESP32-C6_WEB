@@ -41,7 +41,14 @@ func main() {
 	netdev.UseNetdev(esp)
 
 	println("Подключаюсь к", ssid)
-	check("connect", esp.NetConnect(&nl.ConnectParams{Ssid: ssid, Passphrase: password}))
+	for {
+		err := esp.NetConnect(&nl.ConnectParams{Ssid: ssid, Passphrase: password})
+		if err == nil {
+			break
+		}
+		println("Wi-Fi:", err.Error(), "- пробую ещё раз")
+		time.Sleep(3 * time.Second)
+	}
 
 	var mux httphi.MuxSlice
 
